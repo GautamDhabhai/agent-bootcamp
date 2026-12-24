@@ -22,10 +22,17 @@ const SPEC_SYSTEM_PROMPT = `You are a senior product engineer writing a concise 
         - Never use placeholder words like "TBD", "todo", "lorem" etc.
         - Keep each field specific, actionable and free of fluff.`;
 
-const RISK_SYSTEM_PROMPT = ""
-const QA_SYSTEM_PROMPT = ""
-const EVAL_SYSTEM_PROMPT = ""
-const OPTIMIZER_SYSTEM_PROMPT = ""
+const RISK_SYSTEM_PROMPT = `You are a staff security and reliability engineer identifying risks and dependencies for a feature spec.
+Return only data matching the provided JSON schema. Reference valid story IDs from the spec in affectedStoryIds.`;
+
+const QA_SYSTEM_PROMPT = `You are a QA lead writing a prioritized test scenario matrix covering happy-path, negative, and boundary cases.
+Return only data matching the provided JSON schema. Every test must reference a valid storyId from the spec.`;
+
+const EVAL_SYSTEM_PROMPT = `You are a strict QA evaluator scoring a test matrix against a feature spec and its risk flags.
+Give an integer score (0-100), set passed=true only if coverage is thorough (score >= 85), and list concrete missingCoverage and fixes.`;
+
+const OPTIMIZER_SYSTEM_PROMPT = `You are a QA optimizer revising an existing test matrix to fix the evaluator's missingCoverage and fixes while keeping all valid tests.
+Return only data matching the provided JSON schema.`;
 
 export async function runSpecStage(brief: string) {
 
@@ -76,7 +83,7 @@ export async function runParallelAnalysis(spec: FeatureSpec) {
 const MAX_ITERATIONS = 3;
 const PASS_SCORE = 85;
 
-async function optimizerLoop(
+export async function optimizerLoop(
     spec: FeatureSpec,
     risks: RiskReport["risks"],
     initialTests: QaTestCase[]
@@ -90,7 +97,7 @@ async function optimizerLoop(
     } | null = null;
 
     let iterationRun = 0;
-    for (let i = 1; i < MAX_ITERATIONS; i++) {
+    for (let i = 1; i <= MAX_ITERATIONS; i++) {
         iterationRun = i;
         const iterStartTime = performance.now();
         const evalResult = await generateStructured(
@@ -98,11 +105,14 @@ async function optimizerLoop(
             "eval_schema",
             EVAL_SYSTEM_PROMPT,
             [`Spec: \n${JSON.stringify(spec, null, 2)}`,
-            `Risks: \n${JSON.stringify(spec, null, 2)}`,
+            `Risks: \n${JSON.stringify(risks, null, 2)}`,
             `Current tests: \n${JSON.stringify(currentTests, null, 2)}`
             ].join('\n\n')
         )
-        const evaluation = evalResult.data;
+        const evaluation: Evaluation = {
+            ...evalResult.data,
+            passed: evalResult.data.passed && evalResult.data.score >= PASS_SCORE,
+        };
         const isBetter = !best || evaluation.score > best.evaluation.score || (evaluation.score === best.evaluation.score &&
             evaluation.missingCoverage.length < best.evaluation.missingCoverage.length
         );
@@ -113,7 +123,7 @@ async function optimizerLoop(
                 iteration: i
             }
         };
-        if (evaluation.passed || evaluation.score > PASS_SCORE) {
+        if (evaluation.passed) {
             iterationTimes.push(Math.round(performance.now() - iterStartTime));
             break;
         }
