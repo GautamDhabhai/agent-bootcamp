@@ -55,7 +55,7 @@ export type QaMatrix = z.infer<typeof QaMatirxSchema>;
 export const EvaluationSchema = z.object({
     score: z.number().min(1).max(10),
     passed: z.boolean(),
-    missingCovergae: z.array(z.string()),
+    missingCoverage: z.array(z.string()),
     fixes: z.array(z.string().min(1)).min(1)
 })
 

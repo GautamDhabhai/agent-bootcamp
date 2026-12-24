@@ -101,8 +101,8 @@ async function optimizerLoop(
             ].join('\n\n')
         )
         const evaluation = evalResult.data;
-        const isBetter = !best || evaluation.score > best.evaluaiton.score || (evaluation.score === best.evaluation.score &&
-            evaluation.missingCovergae.length < best.evaluation.missingCoverage.length
+        const isBetter = !best || evaluation.score > best.evaluation.score || (evaluation.score === best.evaluation.score &&
+            evaluation.missingCoverage.length < best.evaluation.missingCoverage.length
         );
         if(isBetter){
             best = {
@@ -121,7 +121,7 @@ async function optimizerLoop(
             OPTIMIZER_SYSTEM_PROMPT,
             [`Valid Story IDs: ${spec.stories.map((s) => s.id).join(", ")}`,
              `Current Tests: \n${JSON.stringify(currentTests, null, 2)}`,
-             `Missing Coverage: \n- ${evaluation.missingCovergae.join(`\n- `)}`,
+             `Missing Coverage: \n- ${evaluation.missingCoverage.join(`\n- `)}`,
              `Fixes: \n${evaluation.fixes.join(`\n- `)}`
             ].join('\n\n')
         );
