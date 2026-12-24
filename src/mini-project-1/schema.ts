@@ -125,3 +125,10 @@ export function validateTestMatrixRefs(spec: FeatureSpec, testCases: QaTestCase[
     return {ok: reasons.length === 0, reasons};
 }
 
+export function normalizeTestIDs(tests: QaTestCase[]): QaTestCase[] {
+    return tests.map( (test, index) => {return {
+        ...test,
+        id: `TC-${String(index + 1).padStart(2, "0")}`
+    }});
+}
+
